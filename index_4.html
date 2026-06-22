@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content AI Studio</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #F7F6F2; color: #1a1a1a; min-height: 100vh; }
+  nav { background: #fff; border-bottom: 1px solid #E8E6DF; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .logo { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo span { color: #7F77DD; }
+  .api-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .api-row select { font-size: 13px; padding: 6px 10px; border: 1px solid #E0DED6; border-radius: 8px; background: #F7F6F2; outline: none; cursor: pointer; }
+  .api-row select:focus { border-color: #7F77DD; }
+  .api-row input { font-size: 13px; padding: 6px 12px; border: 1px solid #E0DED6; border-radius: 8px; background: #F7F6F2; width: 240px; outline: none; }
+  .api-row input:focus { border-color: #7F77DD; }
+  .btn-save { font-size: 13px; padding: 6px 14px; background: #7F77DD; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+  .btn-save:hover { background: #6B63C8; }
+  .provider-badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 500; }
+  .badge-gemini { background: #E8F4FD; color: #1565C0; }
+  .badge-claude { background: #EEEDFE; color: #3C3489; }
+  .container { display: flex; height: calc(100vh - 60px); }
+  aside { width: 220px; background: #fff; border-right: 1px solid #E8E6DF; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: #999; text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; margin-top: 12px; }
+  .sidebar-label:first-child { margin-top: 0; }
+  .agent-btn { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left; transition: background 0.1s; }
+  .agent-btn:hover { background: #F7F6F2; }
+  .agent-btn.active { background: #EEEDFE; }
+  .agent-btn.active .agent-name { color: #3C3489; }
+  .agent-dot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  .agent-name { font-size: 13px; font-weight: 500; color: #333; }
+  .agent-role { font-size: 11px; color: #999; }
+  .pipeline-flow { margin-top: auto; padding: 12px; background: #F7F6F2; border-radius: 10px; font-size: 11px; color: #888; line-height: 1.8; }
+  .pipeline-flow .arrow { color: #C0BDFF; }
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topic-bar { background: #fff; border-bottom: 1px solid #E8E6DF; padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+  .topic-bar input { flex: 1; font-size: 14px; padding: 8px 14px; border: 1px solid #E0DED6; border-radius: 10px; background: #F7F6F2; outline: none; }
+  .topic-bar input:focus { border-color: #7F77DD; }
+  .btn-run { font-size: 13px; padding: 8px 20px; background: #3C3489; color: #fff; border: none; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .btn-run:hover { background: #2e2870; }
+  .btn-run:disabled { background: #B0ABDB; cursor: not-allowed; }
+  .chat-area { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #bbb; gap: 10px; text-align: center; }
+  .empty-icon { font-size: 40px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+  .msg-group { display: flex; flex-direction: column; gap: 4px; }
+  .msg-agent-header { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  .msg-agent-dot { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .msg-agent-name { font-size: 12px; font-weight: 600; color: #555; }
+  .msg-agent-tag { font-size: 10px; color: #aaa; }
+  .msg-bubble { background: #fff; border: 1px solid #E8E6DF; border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.7; color: #222; white-space: pre-wrap; max-width: 100%; }
+  .msg-bubble.thinking { color: #aaa; font-style: italic; background: #FAFAF8; }
+  .status-bar { background: #fff; border-top: 1px solid #E8E6DF; padding: 10px 24px; display: flex; align-items: center; gap: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+  .status-dot.active { background: #5DCAA5; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .status-text { font-size: 12px; color: #888; }
+  .copy-btn { margin-left: auto; font-size: 12px; padding: 4px 12px; border: 1px solid #E0DED6; border-radius: 6px; background: transparent; cursor: pointer; color: #666; }
+  .copy-btn:hover { background: #F7F6F2; }
+  .info-box { background: #E8F4FD; border: 1px solid #BBDEFB; border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #1565C0; margin-top: 8px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Content AI <span>Studio</span></div>
+  <div class="api-row">
+    <select id="providerSelect" onchange="onProviderChange()">
+      <option value="gemini">✦ Gemini (ฟรี)</option>
+      <option value="claude">◆ Claude (เสียเงิน)</option>
+    </select>
+    <input type="password" id="apiKeyInput" placeholder="วาง Gemini API Key ที่นี่..." />
+    <button class="btn-save" onclick="saveKey()">บันทึก</button>
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size:12px; color:#1565C0; text-decoration:none;">ขอ Key ฟรี ↗</a>
+  </div>
+</nav>
+
+<div class="container">
+  <aside>
+    <div class="sidebar-label">ทีม Agent</div>
+    <button class="agent-btn active" onclick="selectAgent(this, 'all')">
+      <div class="agent-dot" style="background:#EEEDFE; color:#3C3489;">★</div>
+      <div><div class="agent-name">ทั้งทีม</div><div class="agent-role">Pipeline ครบ</div></div>
+    </button>
+    <button class="agent-btn" onclick="selectAgent(this, 'boss')">
+      <div class="agent-dot" style="background:#EEEDFE; color:#3C3489;">⚙</div>
+      <div><div class="agent-name">Boss</div><div class="agent-role">Orchestrator</div></div>
+    </button>
+    <button class="agent-btn" onclick="selectAgent(this, 'scout')">
+      <div class="agent-dot" style="background:#E1F5EE; color:#085041;">🔍</div>
+      <div><div class="agent-name">Scout</div><div class="agent-role">Research</div></div>
+    </button>
+    <button class="agent-btn" onclick="selectAgent(this, 'pen')">
+      <div class="agent-dot" style="background:#FAECE7; color:#712B13;">✏</div>
+      <div><div class="agent-name">Pen</div><div class="agent-role">Writer</div></div>
+    </button>
+    <button class="agent-btn" onclick="selectAgent(this, 'lens')">
+      <div class="agent-dot" style="background:#FAEEDA; color:#633806;">👁</div>
+      <div><div class="agent-name">Lens</div><div class="agent-role">Editor</div></div>
+    </button>
+    <button class="agent-btn" onclick="selectAgent(this, 'post')">
+      <div class="agent-dot" style="background:#EAF3DE; color:#27500A;">📤</div>
+      <div><div class="agent-name">Post</div><div class="agent-role">Publisher</div></div>
+    </button>
+    <div class="pipeline-flow">
+      <div style="font-size:10px; font-weight:600; color:#aaa; margin-bottom:6px;">PIPELINE</div>
+      Boss <span class="arrow">→</span> Scout<br>
+      Scout <span class="arrow">→</span> Pen<br>
+      Pen <span class="arrow">→</span> Lens<br>
+      Lens <span class="arrow">→</span> Post
+    </div>
+  </aside>
+
+  <main>
+    <div class="topic-bar">
+      <input type="text" id="topicInput" placeholder="พิมพ์หัวข้อที่ต้องการสร้างคอนเทนต์..." />
+      <button class="btn-run" id="runBtn" onclick="runPipeline()">▶ รัน Pipeline</button>
+    </div>
+    <div class="chat-area" id="chatArea">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">✦</div>
+        <p>พิมพ์หัวข้อแล้วกด "รัน Pipeline"<br>ทีม Agent จะทำงานเรียงกันให้เลย</p>
+        <div class="info-box" style="max-width:320px;">
+          ใช้ Gemini ฟรีได้เลย → ไปขอ API Key ที่ aistudio.google.com แล้ววางในช่องด้านบน
+        </div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">พร้อมทำงาน</div>
+      <button class="copy-btn" id="copyBtn" style="display:none" onclick="copyResult()">คัดลอกผลลัพธ์</button>
+    </div>
+  </main>
+</div>
+
+<script>
+const AGENTS = {
+  boss: {
+    name: 'Boss', role: 'Orchestrator', color: '#EEEDFE', textColor: '#3C3489', icon: '⚙',
+    prompt: (topic) => `คุณคือ Boss ผู้จัดการทีมสร้างคอนเทนต์ภาษาไทย\nหัวข้อที่ได้รับ: "${topic}"\nงานของคุณ: วิเคราะห์หัวข้อ กำหนดทิศทางเนื้อหา และสั่งงานให้ทีม\nตอบเป็นภาษาไทย กระชับ 3-5 ประโยค บอกว่าจะให้ทีมทำอะไรบ้าง`
+  },
+  scout: {
+    name: 'Scout', role: 'Research', color: '#E1F5EE', textColor: '#085041', icon: '🔍',
+    prompt: (topic, prev) => `คุณคือ Scout นักวิจัยผู้ค้นหาข้อมูล\nหัวข้อ: "${topic}"\nคำสั่งจาก Boss: ${prev}\nงานของคุณ: ค้นหาประเด็นน่าสนใจ 4-5 ข้อเกี่ยวกับหัวข้อนี้ พร้อมข้อเท็จจริงหรือสถิติสั้นๆ\nตอบเป็นภาษาไทย เป็นข้อๆ`
+  },
+  pen: {
+    name: 'Pen', role: 'Writer', color: '#FAECE7', textColor: '#712B13', icon: '✏',
+    prompt: (topic, prev) => `คุณคือ Pen นักเขียนคอนเทนต์มืออาชีพ\nหัวข้อ: "${topic}"\nข้อมูลจาก Scout: ${prev}\nงานของคุณ: เขียนบทความหรือโพสต์คอนเทนต์จากข้อมูลนี้ให้น่าอ่าน มีหัวข้อย่อย ความยาวพอดี\nตอบเป็นภาษาไทย เขียนเนื้อหาให้ครบสมบูรณ์`
+  },
+  lens: {
+    name: 'Lens', role: 'Editor', color: '#FAEEDA', textColor: '#633806', icon: '👁',
+    prompt: (topic, prev) => `คุณคือ Lens บรรณาธิการผู้ตรวจสอบเนื้อหา\nหัวข้อ: "${topic}"\nบทความจาก Pen: ${prev}\nงานของคุณ: ตรวจสอบความถูกต้อง ปรับภาษาให้ลื่นไหล และเพิ่มส่วนที่ขาดไป แล้วส่งเวอร์ชันสุดท้าย\nตอบเป็นภาษาไทย ส่งบทความที่แก้ไขแล้วทั้งหมด`
+  },
+  post: {
+    name: 'Post', role: 'Publisher', color: '#EAF3DE', textColor: '#27500A', icon: '📤',
+    prompt: (topic, prev) => `คุณคือ Post ผู้จัดรูปแบบและเผยแพร่คอนเทนต์\nหัวข้อ: "${topic}"\nบทความสุดท้ายจาก Lens: ${prev}\nงานของคุณ: จัดรูปแบบให้สวยงาม เพิ่ม Hashtag 5 อัน สรุปคอนเทนต์ในหนึ่งประโยคเพื่อใช้เป็น Caption\nตอบเป็นภาษาไทย จัดให้ครบ: บทความ + Caption + Hashtag`
+  }
+};
+
+const PIPELINE = ['boss', 'scout', 'pen', 'lens', 'post'];
+let apiKey = '';
+let selectedMode = 'all';
+let finalResult = '';
+
+function onProviderChange() {
+  const p = document.getElementById('providerSelect').value;
+  document.getElementById('apiKeyInput').placeholder =
+    p === 'gemini' ? 'วาง Gemini API Key ที่นี่...' : 'วาง Anthropic API Key ที่นี่...';
+  apiKey = '';
+}
+
+function saveKey() {
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (apiKey) {
+    document.getElementById('apiKeyInput').value = '••••••••••••••••••••';
+    const p = document.getElementById('providerSelect').value;
+    alert('บันทึก ' + (p === 'gemini' ? 'Gemini' : 'Claude') + ' API Key แล้ว ✓');
+  }
+}
+
+function selectAgent(btn, mode) {
+  document.querySelectorAll('.agent-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMode = mode;
+}
+
+function setStatus(text, active = false) {
+  document.getElementById('statusText').textContent = text;
+  document.getElementById('statusDot').className = 'status-dot' + (active ? ' active' : '');
+}
+
+function addMessage(agentKey, text, thinking = false) {
+  const agent = AGENTS[agentKey];
+  const chatArea = document.getElementById('chatArea');
+  const emptyState = document.getElementById('emptyState');
+  if (emptyState) emptyState.remove();
+
+  const group = document.createElement('div');
+  group.className = 'msg-group';
+  group.id = 'msg-' + agentKey;
+  group.innerHTML = `
+    <div class="msg-agent-header">
+      <div class="msg-agent-dot" style="background:${agent.color}; color:${agent.textColor};">${agent.icon}</div>
+      <div class="msg-agent-name">${agent.name}</div>
+      <div class="msg-agent-tag">— ${agent.role}</div>
+    </div>
+    <div class="msg-bubble ${thinking ? 'thinking' : ''}">${thinking ? 'กำลังคิด...' : text}</div>
+  `;
+  chatArea.appendChild(group);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return group.querySelector('.msg-bubble');
+}
+
+async function callGemini(prompt) {
+  const model = 'gemini-2.0-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Gemini API Error');
+  }
+  const data = await res.json();
+  return data.candidates[0].content.parts[0].text;
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Claude API Error');
+  }
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+async function callAI(prompt) {
+  const provider = document.getElementById('providerSelect').value;
+  if (provider === 'gemini') return await callGemini(prompt);
+  return await callClaude(prompt);
+}
+
+async function runPipeline() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { alert('กรุณาพิมพ์หัวข้อก่อน'); return; }
+  if (!apiKey) { alert('กรุณาใส่ API Key ก่อน แล้วกดบันทึก'); return; }
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('copyBtn').style.display = 'none';
+  document.getElementById('chatArea').innerHTML = '';
+  finalResult = '';
+
+  const agents = selectedMode === 'all' ? PIPELINE : [selectedMode];
+  let prevOutput = '';
+
+  for (const agentKey of agents) {
+    const agent = AGENTS[agentKey];
+    setStatus(`${agent.name} กำลังทำงาน...`, true);
+    const bubble = addMessage(agentKey, '', true);
+    try {
+      const prompt = agentKey === 'boss'
+        ? AGENTS.boss.prompt(topic)
+        : AGENTS[agentKey].prompt(topic, prevOutput);
+      const result = await callAI(prompt);
+      bubble.textContent = result;
+      bubble.classList.remove('thinking');
+      prevOutput = result;
+      if (agentKey === 'post') finalResult = result;
+    } catch (e) {
+      bubble.textContent = 'เกิดข้อผิดพลาด: ' + e.message;
+      bubble.classList.remove('thinking');
+      bubble.style.color = '#e24b4a';
+      break;
+    }
+  }
+
+  setStatus('เสร็จแล้ว ✓');
+  document.getElementById('runBtn').disabled = false;
+  if (finalResult) document.getElementById('copyBtn').style.display = 'block';
+}
+
+function copyResult() {
+  navigator.clipboard.writeText(finalResult).then(() => {
+    document.getElementById('copyBtn').textContent = 'คัดลอกแล้ว ✓';
+    setTimeout(() => document.getElementById('copyBtn').textContent = 'คัดลอกผลลัพธ์', 2000);
+  });
+}
+</script>
+</body>
+</html>
